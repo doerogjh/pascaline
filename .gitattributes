@@ -1,0 +1,4 @@
+# the same bytes on every system: some of these files are compiled into the program
+* text=auto eol=lf
+*.png binary
+*.bin binary

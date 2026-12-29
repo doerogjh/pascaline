@@ -1,0 +1,19 @@
+A lighthouse keeper on a small northern island kept two notebooks. In the first one he wrote down the weather: the direction of the wind, the height of the waves, the hour when the fog arrived and the hour when it left. In the second one he wrote down the ships. Most of them passed far away and never knew that anybody was counting them, but a few came close enough for him to read their names.
+
+After thirty years the notebooks filled a whole shelf. A student from the mainland asked to borrow them, because she wanted to know whether the storms had become stronger. She typed every page into a computer, line by line, and checked each number twice. The work took four months. When it was finished she drew one simple chart: the average height of the waves in every October since the keeper had arrived.
+
+The chart did not show what she had expected. The storms were not stronger; they came earlier. In the first ten years the first heavy storm arrived in the last week of October. In the last ten years it arrived in the first week. The ships had noticed this too, long before anyone else: the second notebook showed that the small fishing boats stopped coming two weeks earlier than they used to.
+
+She wrote to the keeper and asked why he had never mentioned it. He answered with a short letter. "You asked me about the strength of the storms," he wrote, "and I told you what I measured. Nobody asked me about the calendar." Then he added that the data had always been there, and that a good question is worth more than a good instrument.
+
+fn count(path: &str) -> std::io::Result<usize> {
+    let text = std::fs::read_to_string(path)?;
+    let mut words = 0;
+    for line in text.lines() {
+        words += line.split_whitespace().filter(|w| w.chars().any(char::is_alphanumeric)).count();
+    }
+    Ok(words)
+}
+
+Маленьке місто стояло на березі річки, і кожної весни вода піднімалася майже до порога старої бібліотеки. Бібліотекарка знала цю звичку річки краще за будь-який прогноз: спершу зникала стежка під вербами, потім нижня сходинка, а потім починали дзвонити люди, які питали, чи не треба перенести книжки на другий поверх.
+

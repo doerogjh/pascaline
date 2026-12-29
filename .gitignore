@@ -1,0 +1,18 @@
+# NVIDIA's compiler library and its download
+/toolchain/
+# recorded references and requests: large
+/refs/
+# build output; the usual place is ~/.cache/pascaline
+target/
+*.cubin
+# models never belong here
+*.gguf
+*.gguf.part
+*.safetensors
+# temporary files
+*.log
+*.tmp
+*.bak
+*~
+*.swp
+__pycache__/

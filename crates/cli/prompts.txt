@@ -1,0 +1,24 @@
+learn|Поясни простими словами, як працює двигун внутрішнього згоряння, і чим дизель відрізняється від бензинового.
+test|Напиши коротку розповідь про хлопця, який знайшов старий радіоприймач на горищі.
+learn|Напиши функцию на Python, которая читает CSV-файл с продажами и считает сумму по каждому месяцу. Добавь обработку ошибок.
+test|Объясни разницу между TCP и UDP и приведи примеры, когда что использовать.
+learn|Write a Rust function that parses a simple arithmetic expression with parentheses and returns its value. Include tests.
+test|Write a TypeScript React component that shows a sortable table of users with name, email and age.
+learn|A train leaves city A at 9:00 at 80 km/h, another leaves city B, 360 km away, at 10:00 at 100 km/h towards it. When and where do they meet? Show each step.
+test|Prove that the square root of 2 is irrational, then give a second, different proof.
+learn|Return only JSON: an array of 8 countries with the fields name, capital, population_millions and languages.
+test|Return only JSON describing a function call that books a flight: include the function name, arguments with types, and two example calls.
+learn|Find the bug: `for (int i = 0; i <= n; i++) sum += a[i];` where a has n elements. Explain what happens in memory and fix it.
+test|Write a bash script that finds the ten largest files under a directory, prints their sizes in MiB and asks before deleting each one.
+learn|Summarize the causes and the consequences of the First World War in about ten sentences.
+test|Compare three ways to heat a small house: heat pump, gas boiler and wood stove. Use a table and give a recommendation.
+learn|Склади план тренувань на тиждень для початківця без спортзалу. Подай як список за днями.
+test|Поясни, що таке інфляція, чому вона виникає і як центральний банк на неї впливає.
+doc|Summarize the document above in five sentences.
+doc|Поясни українською, що в документі вище найважливіше і чому.
+doc|What should be checked next? Write a plan with numbered steps that builds on the document above.
+doc|Rewrite the document above as a short story for children.
+edit|@crates/cpu/src/pool.rs|Rename the main struct of this file to Crew and write the whole changed file.
+edit|@crates/engine/src/profile.rs|Add a doc comment to every function that has none and write the whole changed file.
+edit|@crates/engine/src/text.rs|Change the constant SAME to 6 and answer only with a JSON object with the fields filePath, oldString and newString; oldString is the whole function `follow` as it stands, newString the same with a variable renamed.
+edit|@crates/kernels/cu/common.cuh|Explain this file in five sentences, quoting the lines you talk about.

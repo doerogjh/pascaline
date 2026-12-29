@@ -1,0 +1,34 @@
+[workspace]
+resolver = "2"
+members = ["crates/*"]
+
+[workspace.package]
+version = "1.0.0"
+edition = "2024"
+rust-version = "1.88"
+license = "MIT"
+repository = "https://github.com/doerogjh/pascaline"
+publish = false
+
+[workspace.dependencies]
+host = { path = "crates/host" }
+gguf = { path = "crates/gguf" }
+cuda = { path = "crates/cuda" }
+kernels = { path = "crates/kernels" }
+cpu = { path = "crates/cpu" }
+memory = { path = "crates/memory" }
+engine = { path = "crates/engine" }
+server = { path = "crates/server" }
+
+# Small builds: no debug info and no incremental cache.
+[profile.dev]
+debug = 0
+incremental = false
+opt-level = 2
+
+[profile.release]
+debug = 0
+incremental = false
+opt-level = 3
+lto = "thin"
+panic = "unwind"

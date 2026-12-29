@@ -1,0 +1,464 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pascaline</title>
+<link rel="icon" type="image/png" href="/favicon.png">
+<style>
+:root { color-scheme: dark;
+  --bg: #191919; --card: #262626; --well: #131313; --line: #505050; --thin: #303030;
+  --text: #dadada; --soft: #9b9b9b; --main: #cbcbcb; --ink: #181818;
+  --s1: #dedede; --s2: #a8a8a8; --s3: #838383; --s4: #656565; --s5: #4f4f4f;
+  --mono: "JetBrains Mono", "JetBrainsMono Nerd Font", "Cascadia Mono", Menlo, "DejaVu Sans Mono", ui-monospace, monospace; }
+* { box-sizing: border-box; }
+html, body { height: 100%; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.5 system-ui, "Segoe UI", "Liberation Sans", Arial, sans-serif; font-variant-numeric: tabular-nums; display: flex; flex-direction: column; }
+[hidden] { display: none !important; }
+h1, h2, p, dl, dd, pre { margin: 0; } h2 { font-size: inherit; font-weight: 600; color: #ededed; }
+.soft { color: var(--soft); } .small { font-size: 13px; }
+.row { display: flex; align-items: center; justify-content: space-between; gap: 4px 12px; flex-wrap: wrap; }
+/* pictures made of characters, each twice as high as wide */
+.art { font: 700 7px/1.2 var(--mono); font-variant-ligatures: none; white-space: pre; color: #f0f0f0; user-select: none; }
+button, select, input, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; background: transparent; border: 1px solid var(--line); border-radius: 4px; padding: 3px 13px; } button:hover:not(:disabled) { background: #353535; } button:disabled { opacity: .45; cursor: default; }
+button.main { background: var(--main); border-color: var(--main); color: var(--ink); font-weight: 600; } button.main:hover:not(:disabled) { background: #efefef; }
+select, input[type=number] { background: var(--well); border: 1px solid var(--line); border-radius: 4px; padding: 2px 6px; }
+input[type=checkbox] { appearance: none; margin: 0; cursor: pointer; font: 13.5px var(--mono); } input[type=checkbox]::before { content: "[ ]"; } input[type=checkbox]:checked::before { content: "[x]"; color: #ededed; }
+:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
+input[type=number] { appearance: textfield; -moz-appearance: textfield; } input::-webkit-inner-spin-button { display: none; }
+* { scrollbar-width: thin; scrollbar-color: #5a5a5a transparent; }
+
+/* a box as in a terminal: its title stands in the line around it */
+.box { position: relative; min-width: 0; border: 1px solid var(--line); border-radius: 7px; padding: 17px 15px 13px; display: flex; flex-direction: column; }
+.cap { position: absolute; top: -.8em; left: 9px; right: 9px; display: flex; justify-content: space-between; gap: 14px; line-height: 1.6; white-space: nowrap; pointer-events: none; }
+.cap > * { background: var(--bg); padding: 0 7px; pointer-events: auto; } .cap > :empty { display: none; } .cap > span { color: var(--soft); min-width: 0; overflow: hidden; text-overflow: ellipsis; } .cap > .on { color: var(--text); }
+
+header { display: flex; align-items: center; gap: 16px; flex: none; padding: 12px 20px 0; }
+header img { width: 60px; height: 60px; display: block; }
+.tabs { display: flex; gap: 8px; margin-left: 30px; }
+.tabs button { color: var(--soft); border-color: transparent; } .tabs button[aria-selected=true] { background: var(--main); color: var(--ink); font-weight: 600; }
+#state { margin-left: auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#state::before { content: "○ "; } #state.on::before { content: "● "; }
+
+.strip { flex: none; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 20px 12px; padding: 20px 20px 0; }
+.strip .box { gap: 5px; padding-bottom: 11px; } .strip .facts { min-height: 1.5em; }
+.big { font: 600 22px/1.3 var(--mono); letter-spacing: -.02em; color: #f0f0f0; white-space: nowrap; } .big small { font: 13.5px system-ui, "Segoe UI", "Liberation Sans", Arial, sans-serif; letter-spacing: 0; color: var(--soft); }
+.facts { display: flex; flex-wrap: wrap; gap: 0 16px; font-size: 13px; color: var(--soft); } .facts b { color: var(--text); font-weight: 400; }
+/* a thick line on a thin one */
+.bar, progress { width: 100%; height: 4px; background: linear-gradient(var(--line), var(--line)) 0 50% / 100% 1px no-repeat; }
+.bar { display: flex; margin: 6px 0; } .bar i { flex: none; min-width: 0; background: var(--c); }
+progress { display: block; margin: 14px 0 5px; appearance: none; border: 0; } progress::-webkit-progress-bar { background: transparent; } progress::-webkit-progress-value { background: var(--s1); } progress::-moz-progress-bar { background: var(--s1); }
+
+main { flex: 1; min-height: 0; display: grid; }
+#chat { grid-template-columns: 362px minmax(0, 1fr); gap: 12px; padding: 22px 20px 16px; }
+#chat > .box { min-height: 0; } .side { padding: 14px 0 6px !important; } .side .cap label { pointer-events: auto; } .side select { padding: 0 4px; }
+#models { overflow-y: auto; min-height: 0; } #models > p { margin: 4px 15px; }
+.model { border-top: 1px solid var(--thin); padding: 11px 15px 12px; } .model:first-child { border-top: 0; } .model.here { background: var(--card); } .model.here .name::before { content: "> "; font-family: var(--mono); }
+.name { font-weight: 600; overflow-wrap: anywhere; line-height: 1.4; } .model .foot { display: flex; justify-content: space-between; align-items: flex-end; gap: 10px; margin-top: 8px; } .model .foot button { flex: none; padding: 1px 12px; }
+.meter { font-size: 13px; margin-top: 5px; } .meter .bar { margin: 5px 0 6px; } .problem { margin-top: 6px; font-size: 13px; } .problem::before { content: "! "; font-weight: 700; }
+
+.talkbox { gap: 12px; container-type: inline-size; }
+.top { display: flex; align-items: center; gap: 10px; flex: none; }
+#chats { flex: 1; min-width: 0; display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; min-height: 32px; align-items: center; }
+.chip { flex: none; display: flex; align-items: center; border-radius: 4px; } .chip[data-on=true] { background: var(--card); }
+.chip button { border: 0; padding: 3px 12px; font-size: 13.5px; max-width: 210px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--soft); } .chip[data-on=true] button { color: var(--text); } .none { padding-left: 8px; } .chip .x { padding: 3px 10px 3px 2px; }
+#context { flex: none; width: 168px; font-size: 13px; line-height: 1.4; } #context .bar { margin: 3px 0 0; }
+/* messages are exactly as wide as the row above and the input below; the scroll bar lies in the margin of the box */
+@property --wide { syntax: "<length>"; inherits: true; initial-value: 0px; }
+#talk { --wide: 100cqi; container-type: size; flex: 1; min-height: 0; overflow: hidden auto; margin-right: -15px; padding: 2px 0; }
+.chat { display: flex; flex-direction: column; gap: 16px; width: var(--wide); min-height: 100%; }
+.hint { margin: auto; } .hint .art { font-weight: 400; font-size: clamp(4px, min(100cqh / 29, 100cqw / 28), 10px); }
+.msg { white-space: pre-wrap; overflow-wrap: anywhere; } .user { background: var(--card); border-radius: 4px; padding: 8px 14px 8px 34px; position: relative; } .user::before { content: ">"; position: absolute; left: 14px; font-family: var(--mono); font-weight: 700; }
+details { color: var(--soft); margin-bottom: 8px; } details .msg { border-left: 1px solid var(--line); padding-left: 13px; margin-top: 6px; } summary { cursor: pointer; }
+.msg pre, code { font: 13px/1.5 var(--mono); font-variant-ligatures: none; background: var(--well); border-radius: 4px; } code { padding: 1px 5px; } .msg pre { margin: 8px 0; padding: 11px 14px; overflow-x: auto; white-space: pre; border: 1px solid var(--thin); }
+form { flex: none; } .write { display: flex; align-items: stretch; border: 1px solid var(--line); border-radius: 7px; } .write:focus-within { border-color: var(--s2); } .write::before { content: ">"; padding: 12px 0 0 14px; font-family: var(--mono); font-weight: 700; }
+.write textarea { flex: 1; min-width: 0; border: 0; background: transparent; resize: none; padding: 12px 10px; max-height: 190px; outline: none; } .write textarea::placeholder { color: #9d9d9d; }
+.write button { flex: none; margin: 5px; min-width: 80px; align-self: flex-end; height: 35px; }
+.under { margin-top: 8px; font-size: 13px; color: var(--soft); min-height: 28px; } .under label { white-space: nowrap; } .under input[type=number] { width: 76px; }
+
+#monitoring { overflow-y: auto; grid-template-columns: repeat(12, minmax(0, 1fr)); align-content: start; gap: 22px 12px; padding: 22px 20px 20px; }
+#monitoring .box { gap: 10px; }
+.w3 { grid-column: span 3; } .w4 { grid-column: span 4; } .w6 { grid-column: span 6; } .w8 { grid-column: span 8; } .w12 { grid-column: span 12; }
+.box dl { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 3px 14px; font-size: 14px; } dt { color: var(--soft); } .box dd { text-align: right; overflow-wrap: anywhere; }
+#monitoring .bar { height: 6px; margin: 4px 0; }
+.key { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 3px 10px; align-items: center; font-size: 14px; } .key i { width: 14px; height: 4px; background: var(--c); } .key i.free { height: 1px; background: var(--line); } .key b { font-weight: 400; text-align: right; }
+.cpus { display: grid; grid-template-columns: repeat(2, auto minmax(0, 1fr) 5ch); gap: 0 9px; align-items: center; font-size: 13.5px; } .cpus b { font-weight: 400; text-align: right; } .cpus b:nth-child(6n + 3) { margin-right: 6px; }
+.plot { position: relative; } .plot svg { display: block; width: 100%; overflow: visible; } .plot text { fill: var(--soft); font-size: 11.5px; }
+.tip { position: absolute; top: -4px; pointer-events: none; background: var(--main); color: var(--ink); font-size: 12.5px; border-radius: 3px; padding: 2px 8px; white-space: nowrap; transform: translateX(-50%); }
+.scroll { overflow-x: auto; } table { border-collapse: collapse; width: 100%; font-size: 14px; } th { font-weight: 400; color: var(--soft); text-align: right; } td { text-align: right; } th, td { padding: 3px 10px; white-space: nowrap; } th:first-child, td:first-child, th:nth-child(2), td:nth-child(2) { text-align: left; } td:nth-child(2) { max-width: 260px; overflow: hidden; text-overflow: ellipsis; } th:first-child, td:first-child { padding-left: 0; } th:last-child, td:last-child { padding-right: 0; }
+.msg table { width: auto; margin: 8px 0; } .msg th, .msg td { text-align: left; white-space: pre-line; max-width: none; padding: 5px 12px !important; border: 1px solid var(--line); } .msg th { color: var(--text); font-weight: 600; } hr { border: 0; border-top: 1px solid var(--line); margin: 10px 0; }
+
+@media (max-width: 1240px) { .strip { grid-template-columns: repeat(2, minmax(0, 1fr)); } .w3, .w4 { grid-column: span 6; } .w8 { grid-column: span 12; } #chat { grid-template-columns: 340px minmax(0, 1fr); } }
+@media (max-height: 860px) { header img { width: 48px; height: 48px; } h1.art { font-size: 6px; } }
+@media (max-width: 860px) { html, body { height: auto; } #chat { grid-template-columns: minmax(0, 1fr); row-gap: 22px; } #models { max-height: 340px; } .talkbox { height: 84vh; } .w3, .w4, .w6 { grid-column: span 12; } header { flex-wrap: wrap; padding: 12px 14px 0; gap: 10px 14px; } header img { width: 44px; height: 44px; } h1.art { font-size: 6px; } .tabs { margin-left: 0; } #state { margin-left: 0; flex-basis: 100%; } .strip, #chat, #monitoring { padding-left: 14px; padding-right: 14px; } .top { flex-wrap: wrap; } #chats { order: 3; flex-basis: 100%; } #context { margin-left: auto; } }
+@media (max-width: 480px) { .strip .box { padding-left: 11px; padding-right: 8px; } .big { font-size: 17px; }  }
+</style>
+</head>
+<body>
+<header>
+  <img src="/logo.png" alt=""><h1 class="art" aria-label="pascaline">                                        888 d8b
+                                        888
+88888b. .d8888. .d8888P .d8888P .d8888. 888 888 88888b. .d888b.
+888 `8b     888 888     888'        888 888 888 888 `8b 888 `88
+888  88 .d88888 `Y888b. 888     .d88888 888 888 888  88 8888888
+888 ,8P 88  888     888 888.    88  888 888 888 888  88 888.
+88888P' `Y88888 d8888P' `Y8888b `Y88888 888 888 888  88 `Y8888P
+888
+888</h1>
+  <div class="tabs" role="tablist" aria-label="Views">
+    <button role="tab" id="tab-chat" aria-controls="chat" aria-selected="true">Chat</button>
+    <button role="tab" id="tab-monitoring" aria-controls="monitoring" aria-selected="false" tabindex="-1">Monitoring</button>
+  </div>
+  <span id="state" class="soft" role="status">connecting</span>
+</header>
+<section class="strip" aria-label="Live numbers">
+  <div class="box"><div class="cap"><h2>GPU</h2><span id="t-gpu"></span></div><div class="big" id="t-heat">–</div><div class="bar" id="t-load"></div><div class="facts" id="t-power"></div></div>
+  <div class="box"><div class="cap"><h2>VRAM</h2></div><div class="big" id="t-vram">–</div><div class="bar" id="t-vbar"></div><div class="facts" id="t-split"></div></div>
+  <div class="box"><div class="cap"><h2>RAM and CPU</h2></div><div class="big" id="t-ram">–</div><div class="bar" id="t-rbar"></div><div class="facts" id="t-cpu"></div></div>
+  <div class="box"><div class="cap"><h2>Speed</h2><span id="t-mode">idle</span></div><div class="big" id="t-speed">–</div><div class="bar" id="t-read"></div><div class="facts" id="t-last"></div></div>
+</section>
+<main id="chat" role="tabpanel" aria-labelledby="tab-chat">
+  <aside class="box side">
+    <div class="cap"><h2>Models</h2><label class="soft">context <select id="ctx"><option value="0" selected>auto</option><option>8192</option><option>16384</option><option>32768</option><option>65536</option><option>131072</option></select></label></div>
+    <div id="models" class="soft"><p>reading the model files</p></div>
+  </aside>
+  <section class="box talkbox" aria-label="Chat">
+    <div class="cap"><h2>Chat</h2><span id="speed"></span></div>
+    <div class="top"><button id="new" type="button">New chat</button><div id="chats" role="group" aria-label="Chat history"></div><div id="context"></div></div>
+    <div id="talk"></div>
+    <form id="form">
+      <div class="write"><textarea id="text" rows="1" aria-label="Message" placeholder="Write message..."></textarea><button id="send" class="main">Send</button></div>
+      <div class="row under"><span class="row"><label><input type="checkbox" id="think" checked> Think before answering</label><label>at most <input type="number" id="budget" min="64" max="32768" step="64" value="4096"> tokens</label></span></div>
+    </form>
+  </section>
+</main>
+<main id="monitoring" role="tabpanel" aria-labelledby="tab-monitoring" hidden></main>
+<template id="moon"><pre class="art" aria-hidden="true">
+              __s@@@@@@@@@@s__
+          _-`` `(``````````~#7(@s_
+       _a``  =##77``~saas_____a@@@@L_
+     ,#`              `$@@@@@#8@@@@@@@,
+    J)   _L            (@#```-__@@@@@@@L
+   @#`  (@-           -@`      7@@@@@@@@@
+  @/   ~@@L          _@#L       $$@@@@##8@
+ (@    J@@@L      _@@##~#L        `7@@   \$
+,@)    `#``  `@@@@@@)     $-        `$L  J@L
+(@      ~     $```7@@@aaa@@-         (@@@$@L
+@8      _    _@_  _@@`  J#@-         /``$@@@
+@/L    `$8s~``7$@@@@@@@@@@@@________@    @@@
+(L@L    `       (@@@()@@@@$$@@@@@@8@@   J@@)
+`$@@L   ___-    ``7$@@@@@@@@@@@@/   @L J@$@`
+ (@@@8@@77$@L      `@@@@@@@@@@$$L__J@@@@@@)
+  $@@@@L   $@_     _@@@@@@@@@@@@@@@@@@@@@$
+  `$@@@@@__@@@@@@@@@@@@@@@@@@@@@@@@@@@@@#`
+    *@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@&gt;
+     `(@@)$@@@@@@@@@@@@@@@@$@@@@$8@@@#`
+       `*@@@@@@@@@@@@@@@$$@@@@@@@@@*`
+          `&lt;$$$$@@&amp;@@@@@$@@$$@@z7`
+             ```~7$#@$@@$78=```</pre></template>
+<script>
+const $ = id => document.getElementById(id), GIB = 2 ** 30, gib = b => (b / GIB).toFixed(1), whole = n => Math.round(n).toLocaleString("en-US").replaceAll(",", "\u202f");
+const el = (tag, cls, ...kids) => { const e = document.createElement(tag); if (cls) e.className = cls; e.append(...kids.filter(k => k != null)); return e; };
+const facts = pairs => pairs.filter(Boolean).map(([a, b]) => el("span", "", a + " ", el("b", "", b)));
+let status = null, models = [], chats = [], chat = null;
+
+async function api(path, body) {
+  const r = await fetch(path, body ? { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) } : {});
+  const j = await r.json();
+  if (!r.ok) throw new Error(j.error?.message ?? r.statusText);
+  return j;
+}
+
+// parts: [shade, bytes, name]; the rest of the bar is free
+function fill(bar, all, parts) {
+  const size = Math.max(all, parts.reduce((s, p) => s + p[1], 0), 1);
+  bar.replaceChildren(...parts.filter(p => p[1] > 0).map(([c, bytes, what]) => { const i = part(bytes / size, c); i.title = `${what}: ${gib(bytes)} GiB`; return i; }));
+  bar.setAttribute("role", "img"); bar.setAttribute("aria-label", parts.map(p => `${p[2]} ${gib(p[1])} GiB`).join(", "));
+  return bar;
+}
+
+function part(share, shade = "--s1") { const i = el("i"); i.style.cssText = `width:${100 * share}%;--c:var(${shade})`; return i; }
+function share(bar, to, title) { bar.replaceChildren(part(to)); bar.title = title; }
+
+// --- views
+function show(name) {
+  for (const n of ["chat", "monitoring"]) { $(n).hidden = n !== name; $("tab-" + n).setAttribute("aria-selected", n === name); $("tab-" + n).tabIndex = n === name ? 0 : -1; }
+  history.replaceState(null, "", name === "chat" ? location.pathname : "#" + name);
+  if (name === "monitoring") monitor(); else $("talk").scrollTop = $("talk").scrollHeight;
+}
+for (const n of ["chat", "monitoring"]) {
+  $("tab-" + n).onclick = () => show(n);
+  $("tab-" + n).onkeydown = e => { if (e.key === "ArrowLeft" || e.key === "ArrowRight") { const o = n === "chat" ? "monitoring" : "chat"; show(o); $("tab-" + o).focus(); } };
+}
+
+// --- models
+let asked = null;
+function meter(name, all, parts) {
+  const used = parts.reduce((s, p) => s + p[1], 0);
+  return el("div", "meter soft", `${name} ${gib(used)} of ${gib(all)} GiB free`, fill(el("div", "bar"), all, parts));
+}
+function progress(text) {
+  const p = el("progress"), done = /(\d+)%/.exec(text);
+  p.max = 100; if (done) p.value = +done[1]; p.setAttribute("aria-label", "Loading the model");
+  return el("div", "", p, el("div", "soft small", text));
+}
+let refused = null; // the last press on Load or Unload that the server did not accept
+function showModels() {
+  const at = $("models").scrollTop;
+  const first = m => status?.model?.path === m.path || status?.loading && m.path === asked;
+  const list = [...models.filter(first), ...models.filter(m => !first(m))].map(m => {
+    const here = status?.model?.path === m.path, d = el("div", "model" + (here ? " here" : ""));
+    d.append(el("div", "name", m.name)); if (m.bytes) d.append(el("div", "soft small", `${gib(m.bytes)} GiB, ${m.architecture}, ${m.formats}`));
+    if (m.runs) {
+      const v = m.vram, r = m.ram;
+      d.append(meter("VRAM", v.free, [["--s1", v.dense, "weights"], ["--s2", v.experts, "experts"], ["--s3", v.cache, "context"], ["--s4", v.work + v.reserve, "work and reserve"]]));
+      d.append(meter("RAM", r.available, [["--s1", r.embeddings, "embeddings"], ["--s2", r.experts, "experts"], ["--s4", r.keep, "kept free"]]));
+    }
+    if (m.problem) d.append(el("div", "problem", m.problem));
+    if (refused?.path === m.path) d.append(el("div", "problem", refused.why));
+    if (status?.loading && m.path === asked) d.append(progress(status.loading));
+    const b = el("button", "", here ? "Unload" : "Load"), how = x => x ? "" : "~";
+    b.disabled = !!status?.loading || (!here && (!m.runs || !!m.problem));
+    b.onclick = async () => { b.disabled = true; refused = null; if (!here) asked = m.path; try { await (here ? api("/api/unload", {}) : api("/api/load", { path: m.path, ctx: +$("ctx").value })); } catch (e) { refused = { path: m.path, why: e.message }; showModels(); } poll(); };
+    const speed = m.runs ? el("span", "soft small", `reads ${how(m.speed.prefill_measured)}${whole(m.speed.prefill)}, writes ${how(m.speed.decode_measured)}${whole(m.speed.decode)} tok/s`) : el("span");
+    speed.title = "~ is an estimate, the others were measured on this computer";
+    d.append(el("div", "foot", speed, b));
+    return d;
+  });
+  $("models").className = list.length ? "" : "soft";
+  $("models").replaceChildren(...(list.length ? list : [el("p", "", "No .gguf files were found. Put models into ~/models, or name their folder with --models.")]));
+  $("models").scrollTop = at;
+}
+async function readModels() {
+  try { models = (await api("/api/models?ctx=" + $("ctx").value)).models; showModels(); } catch (e) { $("models").replaceChildren(el("p", "", e.message)); }
+}
+$("ctx").onchange = readModels;
+
+// --- live numbers
+let key = "", fastest = 1;
+async function poll() {
+  try { status = await api("/api/status"); } catch { $("state").textContent = "the server is not running"; $("state").className = "soft"; return false; }
+  const s = status, g = s.gpu, m = s.memory;
+  $("state").textContent = s.loading ?? s.error ?? s.model?.name ?? "no model loaded";
+  $("state").className = s.model ? "on" : "soft";
+  $("t-gpu").textContent = g.name.replace("NVIDIA GeForce ", "");
+  $("t-heat").replaceChildren(String(g.celsius), el("small", "", ` °C, ${g.load}% busy`));
+  share($("t-load"), g.load / 100, `the GPU works ${g.load}% of the time`);
+  $("t-power").replaceChildren(...facts([["power", g.watts_limit ? `${g.watts} of ${g.watts_limit} W` : `${g.watts} W`], ["clock", whole(g.core_mhz) + " MHz"]]));
+  const ours = m.dense + m.experts_vram, state = m.cache + m.work;
+  $("t-vram").replaceChildren(gib(g.vram_used), el("small", "", ` of ${gib(g.vram_total)} GiB`));
+  fill($("t-vbar"), g.vram_total, [["--s1", ours, "weights"], ["--s3", state, "context and work"], ["--s4", Math.max(0, g.vram_used - ours - state), "other programs and the driver"]]);
+  $("t-split").replaceChildren(...facts([["weights", gib(ours)], ["context", gib(m.cache)], ["free", gib(g.vram_total - g.vram_used) + " GiB"]]));
+  const r = s.ram, used = r.total - r.available;
+  $("t-ram").replaceChildren(gib(used), el("small", "", ` of ${gib(r.total)} GiB`));
+  fill($("t-rbar"), r.total, [["--s1", Math.min(r.process, used), "this engine"], ["--s4", Math.max(0, used - r.process), "other programs"]]);
+  $("t-cpu").replaceChildren(...facts([["available", gib(r.available) + " GiB"], ["CPU", s.cpu.load == null ? "–" : Math.round(s.cpu.load) + "%"]]));
+  const writes = s.running && !s.reading, l = s.last, best = Math.max(fastest, writes ? s.tokens_per_second : 0, l.made ? l.decode_tok_s : 0); fastest = best;
+  const done = s.reading ? s.reading.done / s.reading.of : writes ? s.tokens_per_second / best : 0;
+  share($("t-read"), done, s.reading ? "part of the prompt that is read" : "speed against the fastest seen on this page");
+  $("t-speed").replaceChildren(...(s.reading ? [whole(s.reading.done), el("small", "", ` of ${whole(s.reading.of)} tokens read`)] : [writes ? s.tokens_per_second.toFixed(1) : l.made ? l.decode_tok_s.toFixed(1) : "–", el("small", "", writes || !l.made ? " tok/s" : " tok/s, last")]));
+  $("t-mode").textContent = s.loading ? "loading" : s.reading ? "reading" : writes ? "writing" : s.model ? "idle" : "no model"; $("t-mode").className = s.running ? "on" : "";
+  $("t-last").replaceChildren(...facts([["prefill", l.made ? whole(l.prefill_tok_s) + " tok/s" : "–"], ["first token", l.made ? (l.ttft_ms / 1000).toFixed(2) + " s" : "–"], s.model && s.mode !== "normal" ? ["mode", s.mode] : null]));
+  button(); showContext();
+  const now = JSON.stringify([s.model, s.loading]);
+  if (now !== key) { key = now; s.loading && models.length ? showModels() : readModels(); }
+  if (!$("monitoring").hidden) monitor();
+  return true;
+}
+
+// --- monitoring
+const over = {};
+function plot(id, title, unit, data, top, digits = 0) {
+  const peak = Math.max(...data, 0), now = data.at(-1), box = el("div", "plot");
+  // drawn once it is on the page, because only then its width is known
+  box.draw = () => {
+    const W = Math.max(200, box.clientWidth), H = 130, L = 40, B = 18, n = 600, max = top ?? nice(peak), x = i => L + (W - L) * (i + n - data.length) / (n - 1), y = v => 8 + (H - B - 8) * (1 - v / max);
+    const ns = (t, a, ...kids) => { const e = document.createElementNS("http://www.w3.org/2000/svg", t); for (const k in a) e.setAttribute(k, a[k]); e.append(...kids); return e; };
+    const svg = ns("svg", { viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": `${title}, last ten minutes, now ${(data.at(-1) ?? 0).toFixed(digits)} ${unit}` });
+    for (const v of [0, max / 2, max]) svg.append(ns("line", { x1: L, x2: W, y1: y(v), y2: y(v), stroke: v ? "#2e2e2e" : "#505050" }), ns("text", { x: L - 7, y: y(v) + 4, "text-anchor": "end" }, String(+v.toFixed(1))));
+    svg.append(ns("text", { x: L, y: H - 2 }, "10 min ago"), ns("text", { x: W, y: H - 2, "text-anchor": "end" }, "now"));
+    if (data.length > 1) {
+      const p = data.map((v, i) => `${x(i).toFixed(1)},${y(Math.min(v, max)).toFixed(1)}`).join(" ");
+      svg.append(ns("polygon", { points: `${x(0)},${y(0)} ${p} ${W},${y(0)}`, fill: "#e0e0e0", "fill-opacity": .08 }), ns("polyline", { points: p, fill: "none", stroke: "#e0e0e0", "stroke-width": 1.75, "stroke-linejoin": "round" }));
+    }
+    const tip = el("div", "tip"), mark = ns("g", {}, ns("line", { y1: 8, y2: y(0), stroke: "#ababab" }), ns("circle", { r: 4.5, fill: "#e0e0e0", stroke: "#191919", "stroke-width": 2 }));
+    svg.append(mark); box.replaceChildren(svg, tip);
+    const point = at => {
+      const i = Math.round((at * W - L) / (W - L) * (n - 1)) - n + data.length, on = at != null && i >= 0 && i < data.length;
+      tip.hidden = !on; mark.style.display = on ? "" : "none";
+      if (!on) return;
+      mark.children[0].setAttribute("x1", x(i)); mark.children[0].setAttribute("x2", x(i)); mark.children[1].setAttribute("cx", x(i)); mark.children[1].setAttribute("cy", y(Math.min(data[i], max)));
+      const ago = data.length - 1 - i; tip.style.left = `clamp(60px, ${100 * x(i) / W}%, calc(100% - 60px))`; tip.textContent = `${data[i].toFixed(digits)} ${unit}, ${ago ? (ago >= 60 ? Math.floor(ago / 60) + " min " : "") + ago % 60 + " s ago" : "now"}`;
+    };
+    box.onpointermove = e => { const r = svg.getBoundingClientRect(); point(over[id] = (e.clientX - r.left) / r.width); };
+    box.onpointerleave = () => point(over[id] = null);
+    point(over[id]);
+  };
+  return [el("div", "cap", el("h2", "", title), el("span", "", now == null ? "" : `now ${now.toFixed(digits)} ${unit}${top == null || peak > now ? `, peak ${peak.toFixed(digits)}` : ""}`)), box];
+}
+const nice = v => { if (v <= 10) return 10; const p = 10 ** Math.floor(Math.log10(v)); return [1, 1.5, 2, 3, 4, 5, 6, 8, 10].map(k => k * p).find(k => k >= v); };
+const rows = pairs => { const d = el("dl"); pairs.filter(Boolean).forEach(([a, b]) => d.append(el("dt", "", a), el("dd", "", b))); return d; };
+const legend = parts => { const k = el("div", "key"); parts.forEach(([c, b, what]) => { const i = el("i", c ? "" : "free"); if (c) i.style.cssText = `--c:var(${c})`; k.append(i, el("span", "soft", what), el("b", "", gib(b) + " GiB")); }); return k; };
+let busy = false;
+async function monitor() {
+  if (busy || !status) return;
+  busy = true;
+  try {
+    const h = await api("/api/monitor"), s = status, g = s.gpu, m = s.memory, r = s.ram, c = s.cpu, p = h.samples, pct = v => v == null ? "–" : (100 * v).toFixed(1) + "%";
+    const box = (w, ...k) => el("section", "box " + w, ...k), head = (t, more) => el("div", "cap", el("h2", "", t), more ? el("span", "", more) : null);
+    const vram = [["--s1", m.dense, "weights every token needs"], ...(m.experts_vram ? [["--s2", m.experts_vram, "experts"]] : []), ["--s3", m.cache, "context (KV cache)"], ["--s4", m.work, "work buffers"], ["--s5", Math.max(0, g.vram_used - m.dense - m.experts_vram - m.cache - m.work), "other programs, driver"]];
+    const used = r.total - r.available, ram = [["--s1", Math.min(r.process, used), "this engine"], ["--s4", Math.max(0, used - r.process), "other programs"]];
+    const cpus = el("div", "cpus"); c.each.forEach((v, i) => cpus.append(el("span", "soft", String(i)), el("div", "bar", part(v / 100)), el("b", "", Math.round(v) + "%")));
+    const last = s.last, inUse = last.made ? last.prompt + last.made : 0;
+    const at = $("monitoring").scrollTop;
+    const head2 = ["Time", "Model", "Prompt", "Reused", "Read, tok/s", "First token", "Answer", "Written, tok/s"];
+    const table = el("table", "", el("thead", "", el("tr", "", ...head2.map(t => el("th", "", t)))), el("tbody", "", ...h.requests.slice(0, 12).map(q => el("tr", "", ...[new Date(q.at * 1000).toLocaleTimeString("en-GB"), q.model, ...(q.error ? ["–", "–", "–", "–", "–", "failed"] : [whole(q.prompt), whole(q.cached), q.prompt > q.cached ? whole(q.prefill_tok_s) : "–", (q.ttft_ms / 1000).toFixed(2) + " s", whole(q.made), q.made > 1 ? q.decode_tok_s.toFixed(1) : "–"])].map(t => el("td", "", t))))));
+    $("monitoring").replaceChildren(
+      box("w6", ...plot("decode", "Writing", "tok/s", p.decode, null, 1)),
+      box("w6", ...plot("prefill", "Reading prompts", "tok/s", p.prefill, null)),
+      box("w4", head("Model", s.loading ? "loading" : s.model ? "loaded" : ""), s.model ? rows([["Name", s.model.name], ["Architecture", s.model.architecture], ["Mode", s.mode], ["Tools", s.model.tools ? "yes" : "no"], ["Reasoning", s.model.thinks ? "yes" : "no"], ["API", location.host + "/v1"]]) : el("p", "soft", s.loading ?? s.error ?? "No model is loaded. Choose one on the Chat page.")),
+      box("w4", head("VRAM", `${gib(g.vram_used)} of ${gib(g.vram_total)} GiB used`), fill(el("div", "bar"), g.vram_total, vram), legend([...vram, ["", g.vram_total - g.vram_used, "free"]])),
+      box("w4", head("RAM", `${gib(used)} of ${gib(r.total)} GiB used`), fill(el("div", "bar"), r.total, ram), legend([...ram, ["", r.available, "available"]]), rows([["Always left available", gib(r.keep) + " GiB"], ["Swapped out", (r.swapped / 2 ** 20).toFixed(0) + " MiB"], ["Pinned for the GPU", (m.pinned / 2 ** 20).toFixed(0) + " MiB"]])),
+      box("w3", head("GPU", g.name.replace("NVIDIA GeForce ", "")), rows([["Temperature", `${g.celsius} °C`], g.celsius_limit ? ["Slows down at", `${g.celsius_limit} °C`] : null, ["Power", g.watts_limit ? `${g.watts} of ${g.watts_limit} W` : `${g.watts} W`], ["Load", g.load + "%"], ["Core clock", whole(g.core_mhz) + " MHz"], ["Memory clock", whole(g.memory_mhz) + " MHz"], ["Fan", g.fan + "%"], ["PCIe", g.pcie], ["Driver", g.driver]])),
+      box("w3", head("CPU", c.load == null ? "" : Math.round(c.load) + "% busy"), cpus, rows([["Processor", c.name], ["Threads for the model", `${c.threads} of ${c.of}`], ["Code", c.code]])),
+      box("w3", head("Context"), rows([["Last conversation", s.model ? `${whole(inUse)} of ${whole(s.model.ctx)}` : "–"], ["KV cache", gib(m.cache) + " GiB"], ["Prompt reused", pct(s.total.prompt_tokens ? s.total.reused_tokens / s.total.prompt_tokens : null)], ["Kept conversations", String(s.parked.conversations)], m.experts_total ? ["Experts in VRAM", `${whole(m.experts_in_vram)} of ${whole(m.experts_total)}`] : null, m.experts_total ? ["Experts found there", pct(s.experts_hit_rate)] : null, ["Guesses right", pct(s.guesses_right)]])),
+      box("w3", head("Since the start"), rows([["Requests", whole(s.total.requests)], ["Failed", whole(s.total.failed)], ["Prompt tokens", whole(s.total.prompt_tokens)], ["Written tokens", whole(s.total.generated_tokens)], ["Running, waiting", `${s.running}, ${s.waiting}`], ["Read from disk", (s.disk_bytes / 2 ** 20).toFixed(1) + " MiB"], ["PCIe round trip", s.pcie_us ? s.pcie_us.toFixed(1) + " µs" : "–"]])),
+      box("w3", ...plot("celsius", "GPU temperature", "°C", p.celsius, 100)),
+      box("w3", ...plot("watts", "GPU power", "W", p.watts, g.watts_limit || null)),
+      box("w3", ...plot("gpu", "GPU load", "%", p.gpu, 100)),
+      box("w3", ...plot("cpu", "CPU load", "%", p.cpu, 100)),
+      box("w12", head("Last requests"), h.requests.length ? el("div", "scroll", table) : el("p", "soft", "None yet.")));
+    document.querySelectorAll(".plot").forEach(b => b.draw());
+    $("monitoring").scrollTop = at;
+  } catch (e) {
+    // the last numbers stay, with the reason why no new ones come
+    $("monitoring").querySelector(".stale")?.remove();
+    $("monitoring").prepend(el("p", "soft stale", `No new numbers: ${e.message}`));
+  } finally { busy = false; }
+}
+
+// --- chat
+// a browser that keeps nothing (private windows, full storage) still chats
+const save = () => { try { localStorage.setItem("chats", JSON.stringify(chats.filter(c => c.talk.length).map(c => ({ talk: c.talk, used: c.used })))); } catch { } };
+const button = () => { $("send").textContent = chat?.run ? "Stop" : "Send"; $("send").disabled = !chat?.run && !status?.model; };
+function showContext() {
+  const most = status?.model?.ctx ?? 0, used = chat?.used ?? 0, bar = el("div", "bar", part(most ? Math.min(1, used / most) : 0));
+  $("context").replaceChildren(el("div", "row", el("span", "soft", "Context"), el("span", "", most ? `${short(used)} / ${short(most)}` : "–")), bar);
+  $("context").title = most ? `${whole(used)} of ${whole(most)} tokens` : "";
+}
+const short = n => n < 1000 ? String(n) : n % 1024 === 0 ? n / 1024 + "K" : (n / 1024).toFixed(1) + "K";
+
+// code, headings, lists, tables, bold and slanted text of an answer; everything is added as text, never as HTML
+function rich(box, text) {
+  const marks = /(`[^`\n]+`|\*\*[^*\n]+\*\*|(?<![\p{L}\p{N}*])\*[^\s*](?:[^*\n]*[^\s*])?\*(?![\p{L}\p{N}*]))/u;
+  const line = (e, t) => { t.split(marks).forEach((p, i) => e.append(i % 2 === 0 ? p : p[0] === "`" ? el("code", "", p.slice(1, -1)) : p[1] === "*" ? el("b", "", p.slice(2, -2)) : el("i", "", p.slice(1, -1)))); return e; };
+  const row = (tag, l) => el("tr", "", ...l.trim().replace(/^\||\|$/g, "").split(/(?<!\\)\|/).map(t => line(el(tag), t.trim().replaceAll("\\|", "|").replace(/<br ?\/?>/g, "\n"))));
+  box.replaceChildren(...text.split(/^```/m).map((part, i) => {
+    if (i % 2) return el("pre", "", part.replace(/^[^\n]*\n?/, "").replace(/\n$/, ""));
+    const d = el("div"), all = part.replace(/^\n+|\n+$/g, "").split("\n");
+    for (let k = 0, block = true; k < all.length; k++) {
+      const l = all[k], h = /^#{1,6} (.*)/.exec(l), b = /^(\s*)[-*] (.*)/.exec(l);
+      if (/^\s*\|.*\|\s*$/.test(l) && /^\s*\|[\s:|-]*-[\s:|-]*\|\s*$/.test(all[k + 1] ?? "")) {
+        const body = el("tbody");
+        for (k += 2; /^\s*\|/.test(all[k] ?? ""); k++) body.append(row("td", all[k]));
+        d.append(el("div", "scroll", el("table", "", el("thead", "", row("th", l)), body))); block = true; k--;
+      } else if (/^\s*([-*_])(\s*\1){2,}\s*$/.test(l)) { d.append(el("hr")); block = true; }
+      else if (!block || l.trim()) {
+        if (!block) d.append("\n");
+        block = false;
+        if (h) d.append(line(el("b"), h[1].replaceAll("**", ""))); else line(d, b ? `${b[1]}• ${b[2]}` : l);
+      }
+    }
+    return d;
+  }));
+}
+
+function pick(c) {
+  chat = c; chats.forEach(x => x.box.hidden = x !== c);
+  showChats(); button(); showContext(); $("speed").textContent = c.note ?? ""; $("talk").scrollTop = $("talk").scrollHeight;
+}
+function showChats() {
+  const at = $("chats").scrollLeft;
+  const known = chats.filter(c => c.talk.length);
+  $("chats").replaceChildren(...(known.length ? known : ["Chat history"]).map(c => {
+    if (!c.box) return el("span", "soft small none", c);
+    const b = el("button", "", (c.run ? "… " : "") + c.talk[0].content.slice(0, 40)), d = el("span", "chip", b); b.type = "button"; b.onclick = () => pick(c); d.dataset.on = c === chat; b.setAttribute("aria-pressed", c === chat);
+    if (c === chat && !c.run) { const x = el("button", "x", "×"); x.type = "button"; x.title = "Delete this chat"; x.setAttribute("aria-label", x.title); x.onclick = () => { chats = chats.filter(o => o !== c); c.box.remove(); save(); pick(chats[0] ?? begin([])); }; d.append(x); }
+    return d;
+  }));
+  $("chats").scrollLeft = at;
+}
+$("new").onclick = () => { pick(chats.find(c => !c.talk.length) ?? begin([])); $("chats").scrollLeft = 0; $("text").focus(); };
+$("chats").onwheel = e => { if (!e.deltaX) { $("chats").scrollLeft += e.deltaY; e.preventDefault(); } };
+function begin(talk, used = 0) {
+  const c = { talk, used, box: el("div", "chat"), run: null, note: "" };
+  $("talk").append(c.box); chats.unshift(c);
+  if (!talk.length) c.box.append(el("div", "hint", $("moon").content.cloneNode(true)));
+  for (const m of talk) m.role === "user" ? c.box.append(el("div", "msg user", m.content)) : answerBox(c, m);
+  return c;
+}
+// `m.thought`: [tokens, seconds] of the reasoning
+const thinking = m => m.thought ? `Reasoning, ${whole(m.thought[0])} tokens, ${m.thought[1] < 10 ? m.thought[1].toFixed(1) : whole(m.thought[1])} s` : "Reasoning";
+function answerBox(c, m) {
+  const title = el("summary", "", thinking(m)), thought = el("div", "msg", m.reasoning_content), more = el("details", "", title, thought), out = el("div", "msg"); rich(out, m.content);
+  more.hidden = !m.reasoning_content; c.box.append(el("div", "", more, out));
+  return { more, title, thought, out };
+}
+
+async function send(c, text) {
+  c.box.querySelector(".hint")?.remove();
+  c.talk.push({ role: "user", content: text });
+  c.box.append(el("div", "msg user", text));
+  const answer = { role: "assistant", content: "", reasoning_content: "" }, { more, title, thought, out } = answerBox(c, answer);
+  const note = t => { c.note = t; if (c === chat) $("speed").textContent = t; };
+  c.run = new AbortController(); note("waiting for the model"); showChats(); button();
+  $("talk").scrollTop = $("talk").scrollHeight;
+  const notes = [], show = () => { rich(out, answer.content); out.append(...notes); }, down = () => { const t = $("talk"); return c === chat && t.scrollHeight - t.scrollTop - t.clientHeight < 40; };
+  const follow = low => { if (low) $("talk").scrollTop = $("talk").scrollHeight; };
+  let first = 0, shown = 0;
+  try {
+    const think = $("think").checked, body = { messages: c.talk.map(({ thought, ...m }) => m), stream: true, stream_options: { include_usage: true }, chat_template_kwargs: { enable_thinking: think } };
+    if (think && +$("budget").value > 0) body.thinking_budget = +$("budget").value;
+    const r = await fetch("/v1/chat/completions", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body), signal: c.run.signal });
+    if (!r.ok) throw new Error((await r.json()).error.message);
+    const read = r.body.pipeThrough(new TextDecoderStream()).getReader();
+    for (let rest = ""; ;) {
+      const { value, done } = await read.read();
+      if (done) break;
+      const lines = (rest + value).split("\n"); rest = lines.pop();
+      const low = down();
+      for (const l of lines) {
+        if (!l.startsWith("data: ") || l === "data: [DONE]") continue;
+        const j = JSON.parse(l.slice(6));
+        if (j.error) throw new Error(j.error.message);
+        const d = j.choices[0]?.delta ?? {};
+        if (d.reasoning_content) { answer.reasoning_content += d.reasoning_content; more.hidden = false; thought.append(d.reasoning_content); first ||= performance.now(); answer.thought = [(answer.thought?.[0] ?? 0) + 1, (performance.now() - first) / 1000]; title.textContent = thinking(answer); note("thinking"); }
+        if (d.content) { answer.content += d.content; note("answering"); }
+        if (j.choices[0]?.finish_reason === "length") notes.push(el("div", "soft", "The answer was cut off at the token limit."));
+        if (j.timings) { c.used = j.usage.prompt_tokens + j.usage.completion_tokens; note(`${j.timings.predicted_per_second.toFixed(1)} tok/s, ${j.usage.completion_tokens} tokens; prompt ${j.usage.prompt_tokens}, ${j.usage.prompt_tokens_details.cached_tokens} of them remembered`); }
+      }
+      // the text is laid out again at most ten times a second
+      if (performance.now() - shown > 100) { show(); shown = performance.now(); }
+      follow(low);
+    }
+  } catch (e) {
+    if (e.name === "AbortError") note("stopped"); else { note(""); notes.push(el("div", "problem", e.message)); }
+  }
+  // the question stays on the screen, but the model must not see one without an answer
+  if (answer.content || answer.reasoning_content) c.talk.push(answer); else c.talk.pop();
+  const low = down(); show(); follow(low);
+  c.run = null; save(); showChats(); button(); poll();
+}
+const grow = () => { const t = $("text"); t.style.height = "auto"; t.style.height = t.scrollHeight + "px"; };
+$("form").onsubmit = e => { e.preventDefault(); if (chat.run) return chat.run.abort(); const t = $("text").value.trim(); if (t && status?.model) { $("text").value = ""; grow(); send(chat, t); } };
+$("text").oninput = grow;
+$("text").onkeydown = e => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); if (!chat.run) $("form").requestSubmit(); } };
+$("think").onchange = () => { $("budget").disabled = !$("think").checked; };
+try { JSON.parse(localStorage.getItem("chats") ?? "[]").reverse().forEach(c => begin(c.talk, c.used)); } catch { }
+pick(begin([]));
+if (location.hash === "#monitoring") show("monitoring");
+(async function watch() { setTimeout(watch, await poll() ? 1000 : 5000); })();
+</script>
+</body>
+</html>

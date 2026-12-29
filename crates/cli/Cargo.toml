@@ -1,0 +1,23 @@
+[package]
+name = "pascaline"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[[bin]]
+name = "pascaline"
+path = "src/main.rs"
+
+[dependencies]
+host = { workspace = true }
+cpu = { workspace = true }
+cuda = { workspace = true }
+gguf = { workspace = true }
+kernels = { workspace = true }
+engine = { workspace = true }
+memory = { workspace = true }
+server = { workspace = true }
+serde_json = { version = "1", features = ["preserve_order"] }

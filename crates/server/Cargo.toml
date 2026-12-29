@@ -1,0 +1,18 @@
+[package]
+name = "server"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+host = { workspace = true }
+engine = { workspace = true }
+gguf = { workspace = true }
+memory = { workspace = true }
+cuda = { workspace = true }
+minijinja = { version = "3", features = ["serde", "preserve_order", "loop_controls"] }
+minijinja-contrib = { version = "3", features = ["pycompat"] }
+serde_json = { version = "1", features = ["preserve_order"] }

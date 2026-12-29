@@ -1,0 +1,105 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+env:
+  # named here, so that a new version of Rust or of its linter cannot break an old commit
+  RUST: "1.100.0"
+
+jobs:
+  linux:
+    name: Linux
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - name: Rust
+        run: rustup toolchain install $RUST --profile minimal --component clippy && rustup default $RUST
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            toolchain
+          key: ${{ runner.os }}-${{ hashFiles('Cargo.lock', 'lab/get-nvrtc.sh') }}
+      # compiles the GPU kernels for sm_61; no GPU and no CUDA toolkit are needed for that
+      - name: NVIDIA's runtime compiler
+        run: lab/get-nvrtc.sh
+      - name: Clippy
+        run: cargo clippy --workspace --all-targets --locked -- -D warnings
+      # tests that need a card, a model or recorded values skip themselves
+      - name: Tests
+        run: cargo test --workspace --locked
+      - name: Tests with the code for every x86-64 CPU
+        run: PASCALINE_CPU_ISA=baseline cargo test --locked -p cpu -p host
+      - name: The program without a graphics card
+        run: |
+          cargo build --locked -p pascaline
+          target/debug/pascaline --version
+          mkdir none
+          target/debug/pascaline models --models none
+          target/debug/pascaline doctor | tee report.md || true
+          grep -q '| CPU kernels against FP32 | PASS |' report.md
+
+  oldest:
+    name: Linux, Rust 1.88
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      # the oldest version that README.md promises
+      - name: Rust
+        run: rustup toolchain install 1.88 --profile minimal && rustup default 1.88
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            toolchain
+          key: ${{ runner.os }}-${{ hashFiles('Cargo.lock', 'lab/get-nvrtc.sh') }}
+      - name: NVIDIA's runtime compiler
+        run: lab/get-nvrtc.sh
+      - name: Everything compiles
+        run: cargo check --workspace --all-targets --locked
+      - name: Tests
+        run: cargo test --workspace --locked
+
+  windows:
+    name: Windows
+    runs-on: windows-2025
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+      - name: Rust
+        run: |
+          rustup toolchain install $env:RUST --profile minimal --component clippy
+          rustup default $env:RUST
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            toolchain
+          key: ${{ runner.os }}-${{ hashFiles('Cargo.lock', 'lab/get-nvrtc.ps1') }}
+      - name: NVIDIA's runtime compiler
+        run: lab/get-nvrtc.ps1
+      - name: Clippy
+        run: cargo clippy --workspace --all-targets --locked -- -D warnings
+      - name: Tests
+        run: cargo test --workspace --locked
+      - name: Tests with the code for every x86-64 CPU
+        env:
+          PASCALINE_CPU_ISA: baseline
+        run: cargo test --locked -p cpu -p host
+      - name: The program without a graphics card
+        shell: bash
+        run: |
+          cargo build --locked -p pascaline
+          target/debug/pascaline.exe --version
+          mkdir none
+          target/debug/pascaline.exe models --models none
+          target/debug/pascaline.exe doctor | tee report.md || true
+          grep -q '| CPU kernels against FP32 | PASS |' report.md
